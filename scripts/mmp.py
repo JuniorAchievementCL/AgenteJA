@@ -65,6 +65,17 @@ COMPRADORES_CLAVE = [
     "servicio local", "municipalidad", "gobierno regional", "sercotec", "corfo", "fosis"
 ]
 
+credenciales = {
+    "TICKET_MERCADO_PUBLICO": TICKET_MERCADO_PUBLICO,
+    "GEMINI_API_KEY": GEMINI_API_KEY,
+    "EMAIL_SENDER": EMAIL_SENDER,
+    "EMAIL_PASSWORD": EMAIL_PASSWORD
+}
+
+for nombre, valor in credenciales.items():
+    if not valor.strip():
+        raise ValueError(f"Falta configurar la credencial: {nombre}")
+
 client = genai.Client(api_key=GEMINI_API_KEY)
 
 # ==========================================
