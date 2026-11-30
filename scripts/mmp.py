@@ -229,7 +229,7 @@ def consultar_api_por_fecha(fecha_obj: datetime.datetime) -> list:
         return []
 
 def enriquecer_con_detalle(licitacion: dict) -> dict:
-    """Obtiene el organismo real y la descripción completa desde el endpoint por código."""
+    """Obtiene el organismo real, descripción completa y fechas desde el endpoint por código."""
     codigo = licitacion.get("CodigoExterno")
     if not codigo:
         return licitacion
@@ -244,39 +244,33 @@ def enriquecer_con_detalle(licitacion: dict) -> dict:
             detalle = listado[0]
             licitacion["Organismo"] = detalle.get("Comprador", {}).get("NombreOrganismo", "Mercado Público")
             licitacion["Descripcion"] = detalle.get("Descripcion", licitacion.get("Nombre", ""))
+            licitacion["FechaPublicacion"] = detalle.get("Fechas", {}).get("FechaPublicacion", "")
     except Exception as e:
         print(f"No se pudo obtener detalle de {codigo}: {e}")
     return licitacion
 
+
 def obtener_licitaciones_periodo(fecha_inicio, fecha_fin):
     licitaciones_por_codigo = {}
-
     fecha_consulta = fecha_inicio.date()
 
     while fecha_consulta <= fecha_fin.date():
-
         print(f"Consultando API: {fecha_consulta}")
-
-        fecha_obj = datetime.datetime.combine(
-            fecha_consulta,
-            datetime.time.min
-        )
-
+        fecha_obj = datetime.datetime.combine(fecha_consulta, datetime.time.min)
         listado = consultar_api_por_fecha(fecha_obj)
 
         for lic in listado:
             codigo = lic.get("CodigoExterno")
-
             if not codigo:
                 continue
 
+            # Si el listado llegara a traer fecha, se valida; si no, se confía en la fecha consultada en la API
             fecha_publicacion = obtener_fecha_publicacion(lic)
-
-            if fecha_publicacion is None:
-                print(f"Sin fecha de publicación válida: {codigo}")
-                continue
-
-            if fecha_inicio <= fecha_publicacion <= fecha_fin:
+            if fecha_publicacion is not None:
+                if fecha_inicio <= fecha_publicacion <= fecha_fin:
+                    licitaciones_por_codigo[codigo] = lic
+            else:
+                lic["FechaConsultaAPI"] = fecha_consulta.isoformat()
                 licitaciones_por_codigo[codigo] = lic
 
         fecha_consulta += datetime.timedelta(days=1)
