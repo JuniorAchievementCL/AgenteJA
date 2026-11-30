@@ -324,7 +324,7 @@ def evaluar_con_gemini(licitacion: dict) -> dict:
 # ==========================================
 def enviar_notificacion_email(oportunidades, es_barrido_mensual=False) -> bool:
     """Envía un correo ordenado por puntaje híbrido destacando el programa sugerido y puntos a verificar."""
-    destinatarios = [r.strip() for r in EMAIL_RECIPIENTS if r.strip()]
+    destinatarios = [r.strip() for r in EMAIL_RECIPIENTS.split(",") if r.strip()]
     if not destinatarios:
         print("No hay destinatarios configurados.")
         return False
