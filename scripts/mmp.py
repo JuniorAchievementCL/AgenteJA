@@ -457,7 +457,7 @@ def main():
         licitaciones_raw = obtener_licitaciones(dias_atras=30)
     else:
         print("Base de datos existente. Ejecutando monitoreo diario (solo hoy)...")
-        licitaciones_raw = obtener_licitaciones(dias_atras=0)
+        licitaciones_raw = obtener_licitaciones(dias_atras=7)
     
     print(f"Total licitaciones únicas descargadas: {len(licitaciones_raw)}")
 
