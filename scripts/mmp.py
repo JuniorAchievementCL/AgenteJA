@@ -8,6 +8,7 @@ import smtplib
 import unicodedata
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from zoneinfo import ZoneInfo
 from google import genai
 from google.genai import types
 
@@ -143,6 +144,31 @@ def marcar_como_notificada(codigo_externo: str):
 # ==========================================
 # 3. CONSULTA API Y FILTRADO FLEXIBLE
 # ==========================================
+
+def obtener_fecha_publicacion(lic: dict):
+    zona_chile = ZoneInfo("America/Santiago")
+
+    fechas = lic.get("Fechas", {})
+    fecha_str = fechas.get("FechaPublicacion") or lic.get("FechaPublicacion")
+
+    if not fecha_str:
+        return None
+
+    try:
+        fecha = datetime.datetime.fromisoformat(
+            fecha_str.replace("Z", "+00:00")
+        )
+
+        if fecha.tzinfo is None:
+            fecha = fecha.replace(tzinfo=zona_chile)
+        else:
+            fecha = fecha.astimezone(zona_chile)
+
+        return fecha
+
+    except (ValueError, TypeError):
+        return None
+
 def limpiar_texto(texto: str) -> str:
     if not texto:
         return ""
@@ -222,22 +248,39 @@ def enriquecer_con_detalle(licitacion: dict) -> dict:
         print(f"No se pudo obtener detalle de {codigo}: {e}")
     return licitacion
 
-def obtener_licitaciones(dias_atras: int = 0) -> list:
-    hoy = datetime.datetime.now()
+def obtener_licitaciones_periodo(fecha_inicio, fecha_fin):
     licitaciones_por_codigo = {}
 
-    for offset in range(dias_atras, -1, -1):
-        fecha_consulta = hoy - datetime.timedelta(days=offset)
-        print(f"Consultando API para el día: {fecha_consulta.strftime('%Y-%m-%d')}...")
-        
-        listado = consultar_api_por_fecha(fecha_consulta)
+    fecha_consulta = fecha_inicio.date()
+
+    while fecha_consulta <= fecha_fin.date():
+
+        print(f"Consultando API: {fecha_consulta}")
+
+        fecha_obj = datetime.datetime.combine(
+            fecha_consulta,
+            datetime.time.min
+        )
+
+        listado = consultar_api_por_fecha(fecha_obj)
+
         for lic in listado:
             codigo = lic.get("CodigoExterno")
-            if codigo:
+
+            if not codigo:
+                continue
+
+            fecha_publicacion = obtener_fecha_publicacion(lic)
+
+            if fecha_publicacion is None:
+                print(f"Sin fecha de publicación válida: {codigo}")
+                continue
+
+            if fecha_inicio <= fecha_publicacion <= fecha_fin:
                 licitaciones_por_codigo[codigo] = lic
-        
-        if dias_atras > 0 and offset > 0:
-            time.sleep(1.5)
+
+        fecha_consulta += datetime.timedelta(days=1)
+        time.sleep(1.5)
 
     return list(licitaciones_por_codigo.values())
 
@@ -467,8 +510,16 @@ def main():
         print("Base de datos vacía detectada. Ejecutando barrido histórico de los últimos 30 días...")
         licitaciones_raw = obtener_licitaciones(dias_atras=30)
     else:
-        print("Base de datos existente. Ejecutando monitoreo diario (solo hoy)...")
-        licitaciones_raw = obtener_licitaciones(dias_atras=7)
+    fecha_inicio, fecha_fin = obtener_rango_semanal()
+
+    print("Ejecutando monitoreo semanal:")
+    print(f"Desde: {fecha_inicio}")
+    print(f"Hasta: {fecha_fin}")
+
+    licitaciones_raw = obtener_licitaciones_periodo(
+        fecha_inicio,
+        fecha_fin
+    )
     
     print(f"Total licitaciones únicas descargadas: {len(licitaciones_raw)}")
 
