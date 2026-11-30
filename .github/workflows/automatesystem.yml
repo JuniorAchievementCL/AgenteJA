@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # Necesario para guardar el historial SQLite en el repo
+  contents: write
 
 jobs:
   ejecutar-agente:
@@ -35,11 +35,9 @@ jobs:
         run: |
           SCRIPT_PATH=$(find . -name "mmp.py" | head -n 1)
           if [ -z "$SCRIPT_PATH" ]; then
-            echo "❌ ERROR: No se encontró mmp.py en el repositorio. Archivos actuales:"
-            ls -la
+            echo "❌ ERROR: No se encontró mmp.py en el repositorio."
             exit 1
           fi
-          echo "✅ Ejecutando: $SCRIPT_PATH"
           python "$SCRIPT_PATH"
 
       - name: Guardar base de datos SQLite actualizada
