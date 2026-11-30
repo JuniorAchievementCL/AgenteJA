@@ -20,7 +20,7 @@ TICKET_MERCADO_PUBLICO = os.environ.get("TICKET_MERCADO_PUBLICO", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "") 
 EMAIL_SENDER = os.environ.get("EMAIL_SENDER", "")  
 EMAIL_PASSWORD = os.environ.get("EMAIL_PASSWORD", "")  
-EMAIL_RECIPIENTS = "purbina@jachile.org", "mperalta@jachile.org"
+EMAIL_RECIPIENTS = ["purbina@jachile.org", "mperalta@jachile.org"]
 
 print(f"[DEBUG] Destinatarios cargados: '{EMAIL_RECIPIENTS}'")
 
@@ -324,7 +324,7 @@ def evaluar_con_gemini(licitacion: dict) -> dict:
 # ==========================================
 def enviar_notificacion_email(oportunidades, es_barrido_mensual=False) -> bool:
     """Envía un correo ordenado por puntaje híbrido destacando el programa sugerido y puntos a verificar."""
-    destinatarios = [r.strip() for r in EMAIL_RECIPIENTS.split(",") if r.strip()]
+    destinatarios = [r.strip() for r in EMAIL_RECIPIENTS if r.strip()]
     if not destinatarios:
         print("No hay destinatarios configurados.")
         return False
