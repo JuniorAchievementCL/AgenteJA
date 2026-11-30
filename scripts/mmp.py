@@ -501,6 +501,14 @@ def enviar_notificacion_email(oportunidades, es_barrido_mensual=False) -> bool:
 # ==========================================
 # 6. EJECUCIÓN PRINCIPAL
 # ==========================================
+def obtener_rango_fechas(dias_atras: int):
+    zona_chile = ZoneInfo("America/Santiago")
+    ahora = datetime.datetime.now(zona_chile)
+    inicio = (ahora - datetime.timedelta(days=dias_atras)).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    return inicio, ahora
+
 def main():
     print("Iniciando escaneo y análisis de Mercado Público...")
     inicializar_db()
@@ -508,19 +516,15 @@ def main():
     primera_vez = es_primera_ejecucion()
     if primera_vez:
         print("Base de datos vacía detectada. Ejecutando barrido histórico de los últimos 30 días...")
-        licitaciones_raw = obtener_licitaciones(dias_atras=30)
+        fecha_inicio, fecha_fin = obtener_rango_fechas(dias_atras=30)
     else:
-    fecha_inicio, fecha_fin = obtener_rango_semanal()
+        print("Ejecutando monitoreo semanal (últimos 7 días)...")
+        fecha_inicio, fecha_fin = obtener_rango_fechas(dias_atras=7)
 
-    print("Ejecutando monitoreo semanal:")
     print(f"Desde: {fecha_inicio}")
     print(f"Hasta: {fecha_fin}")
 
-    licitaciones_raw = obtener_licitaciones_periodo(
-        fecha_inicio,
-        fecha_fin
-    )
-    
+    licitaciones_raw = obtener_licitaciones_periodo(fecha_inicio, fecha_fin)
     print(f"Total licitaciones únicas descargadas: {len(licitaciones_raw)}")
 
     # 1. Pre-filtro flexible, verificación de vigencia y anti-duplicados SQLite
@@ -545,7 +549,6 @@ def main():
             lic.update(evaluacion)
             relevantes.append(lic)
 
-    # Ordenar resultados por puntaje híbrido (IA + bono keywords) de mayor a menor
     relevantes.sort(key=lambda x: x.get("puntaje_final", 0), reverse=True)
     print(f"Confirmadas relevantes por Gemini AI: {len(relevantes)}")
     
