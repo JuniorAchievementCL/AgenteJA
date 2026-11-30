@@ -2,8 +2,9 @@ name: Monitoreo Semanal Mercado Público - JA Chile
 
 on:
   schedule:
-    - cron: '0 12 * * 1' # Ejecuta 1 vez a la semana (los lunes a las 12:00 UTC / 09:00 AM Chile)
-  workflow_dispatch: # Permite ejecutarlo manualmente con un clic desde GitHub
+    - cron: '0 9 * * 1'
+      timezone: "America/Santiago"
+  workflow_dispatch:
 
 permissions:
   contents: write # Necesario para guardar el historial SQLite en el repo
